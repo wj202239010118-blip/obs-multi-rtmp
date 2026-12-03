@@ -60,9 +60,11 @@ jobs:
           $dll = "obs\obs-plugins\64bit\obs-multi-rtmp.dll"
           $bytes = [IO.File]::ReadAllBytes($dll)
           $text = [Text.Encoding]::ASCII.GetString($bytes) + [Text.Encoding]::Unicode.GetString($bytes)
-          foreach ($needle in @("YouTube", "GOSH")) {
+          foreach ($needle in @("Preset.YouTube", "Preset.Gosh")) {
             if (-not $text.Contains($needle)) { throw "DLL missing $needle" }
           }
+          $locale = "obs\data\obs-plugins\obs-multi-rtmp\locale\en-US.ini"
+          if (-not (Select-String -Path $locale -Pattern 'Preset\.(YouTube|Gosh)' -Quiet)) { throw "locale missing presets" }
 
       - name: Run OBS and inspect log
         run: |
