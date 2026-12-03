@@ -70,7 +70,8 @@ jobs:
         run: |
           $out = "obs-stdout.txt"
           $err = "obs-stderr.txt"
-          $proc = Start-Process "obs\bin\64bit\obs64.exe" -ArgumentList "--portable", "--disable-gpu", "--safe-mode", "--disable-shutdown-check", "--minimize-to-tray", "--verbose" -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
+          $obsDir = (Resolve-Path "obs\bin\64bit").Path
+          $proc = Start-Process "$obsDir\obs64.exe" -WorkingDirectory $obsDir -ArgumentList "--portable", "--disable-gpu", "--safe-mode", "--disable-shutdown-check", "--minimize-to-tray", "--verbose" -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
           Start-Sleep -Seconds 25
           $proc.Refresh()
           $exited = $proc.HasExited
