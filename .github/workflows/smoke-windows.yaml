@@ -47,6 +47,14 @@ jobs:
           Copy-Item "plugin\obs-plugins\64bit\obs-multi-rtmp.dll" "obs\obs-plugins\64bit\" -Force
           Copy-Item "plugin\data\obs-plugins\obs-multi-rtmp" "obs\data\obs-plugins\" -Recurse -Force
 
+      - name: Run installer silently
+        run: |
+          $installer = Get-ChildItem smoke -Recurse -Filter "*Installer.exe" | Select-Object -First 1
+          if (-not $installer) { throw "installer not found" }
+          Start-Process $installer.FullName -ArgumentList "/S" -Wait
+          $installed = Join-Path $env:ALLUSERSPROFILE "obs-studio\plugins\obs-multi-rtmp\bin\64bit\obs-multi-rtmp.dll"
+          if (-not (Test-Path $installed)) { throw "installer did not install the plugin" }
+
       - name: Check binary contains presets
         run: |
           $dll = "obs\obs-plugins\64bit\obs-multi-rtmp.dll"
