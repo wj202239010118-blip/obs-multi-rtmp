@@ -1,5 +1,12 @@
 # [Homepage / 主页](https://sorayuki.github.io/obs-multi-rtmp)
 
+## GOSH / YouTube presets
+
+This fork adds manual **+ GOSH** and **+ YouTube** RTMP target presets. They
+reuse OBS's program output, so a Kick, Twitch, or YouTube viewer source can be
+sent to GOSH without changing the plugin. See
+[docs/GOSH-INTEGRATION.md](docs/GOSH-INTEGRATION.md).
+
 ## 为什么首页是日语？ / Why is the homepage in Japanese?
 
 因为最初是做给管人用的。

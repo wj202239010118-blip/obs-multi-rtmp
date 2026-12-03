@@ -148,13 +148,18 @@ class EditTargetsDialogImpl: public QDialog
         page->verticalScrollBar()->setValue(0);
     }
 
-    void AddTarget()
+    void AddTargetWithPreset(const char* presetName = "", const char* protocol = "RTMP")
     {
         updating_ = true;
         CommitCurrent();
 
         auto target = std::make_shared<OutputTargetConfig>();
         target->id = config_.GenerateId();
+        target->name = presetName;
+        target->protocol = protocol;
+        // Presets follow the main OBS start/stop action by default.
+        target->syncStart = presetName && *presetName;
+        target->syncStop = target->syncStart;
         config_.targets.push_back(target);
         targets_.push_back(target);
         pages_.push_back(nullptr);
@@ -163,6 +168,11 @@ class EditTargetsDialogImpl: public QDialog
 
         updating_ = false;
         list_->setCurrentRow((int)targets_.size() - 1);
+    }
+
+    void AddTarget()
+    {
+        AddTargetWithPreset("", "RTMP");
     }
 
     void DeleteTarget()
@@ -393,10 +403,14 @@ public:
 
         auto buttonLayout = new QHBoxLayout();
         auto addButton = new QPushButton("+", left);
+        auto addGoshButton = new QPushButton(obs_module_text("Btn.AddGoshTarget"), left);
+        auto addYouTubeButton = new QPushButton(obs_module_text("Btn.AddYouTubeTarget"), left);
         deleteButton_ = new QPushButton("-", left);
         auto upButton = new QPushButton(QString(QChar(0x2191)), left);
         auto downButton = new QPushButton(QString(QChar(0x2193)), left);
         addButton->setToolTip(obs_module_text("Btn.AddTarget"));
+        addGoshButton->setToolTip(obs_module_text("Btn.AddGoshTargetHint"));
+        addYouTubeButton->setToolTip(obs_module_text("Btn.AddYouTubeTargetHint"));
         deleteButton_->setToolTip(obs_module_text("Btn.RemoveTarget"));
         upButton->setToolTip(obs_module_text("Btn.MoveUp"));
         downButton->setToolTip(obs_module_text("Btn.MoveDown"));
@@ -410,6 +424,11 @@ public:
         buttonLayout->addWidget(upButton);
         buttonLayout->addWidget(downButton);
         leftLayout->addLayout(buttonLayout);
+
+        auto presetLayout = new QHBoxLayout();
+        presetLayout->addWidget(addGoshButton);
+        presetLayout->addWidget(addYouTubeButton);
+        leftLayout->addLayout(presetLayout);
 
         list_ = new QListWidget(left);
         list_->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -444,6 +463,12 @@ public:
         });
         QObject::connect(cancelButton, &QPushButton::clicked, this, &QDialog::reject);
         QObject::connect(addButton, &QPushButton::clicked, this, &EditTargetsDialogImpl::AddTarget);
+        QObject::connect(addGoshButton, &QPushButton::clicked, [this]() {
+            AddTargetWithPreset(obs_module_text("Preset.Gosh"), "RTMP");
+        });
+        QObject::connect(addYouTubeButton, &QPushButton::clicked, [this]() {
+            AddTargetWithPreset(obs_module_text("Preset.YouTube"), "RTMP");
+        });
         QObject::connect(deleteButton_, &QPushButton::clicked, this, &EditTargetsDialogImpl::DeleteTarget);
         QObject::connect(upButton, &QPushButton::clicked, [this]() { MoveTarget(-1); });
         QObject::connect(downButton, &QPushButton::clicked, [this]() { MoveTarget(1); });
