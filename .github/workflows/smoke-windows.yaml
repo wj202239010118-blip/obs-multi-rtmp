@@ -68,14 +68,30 @@ jobs:
 
       - name: Run OBS and inspect log
         run: |
-          $proc = Start-Process "obs\bin\64bit\obs64.exe" -ArgumentList "--portable", "--disable-shutdown-check", "--minimize-to-tray", "--verbose" -PassThru
+          $out = "obs-stdout.txt"
+          $err = "obs-stderr.txt"
+          $proc = Start-Process "obs\bin\64bit\obs64.exe" -ArgumentList "--portable", "--disable-gpu", "--safe-mode", "--disable-shutdown-check", "--minimize-to-tray", "--verbose" -PassThru -RedirectStandardOutput $out -RedirectStandardError $err
           Start-Sleep -Seconds 25
+          $proc.Refresh()
           $exited = $proc.HasExited
           $exitCode = if ($exited) { $proc.ExitCode } else { $null }
           if (-not $exited) { Stop-Process -Id $proc.Id -Force }
 
-          $logs = Get-ChildItem "obs\config\obs-studio\logs\*.txt" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending
-          if (-not $logs) { throw "OBS did not create a log" }
+          Write-Host "OBS exited=$exited exitCode=$exitCode"
+          if (Test-Path $out) { Get-Content $out -Tail 50 }
+          if (Test-Path $err) { Get-Content $err -Tail 50 }
+          Get-WinEvent -LogName Application -MaxEvents 30 -ErrorAction SilentlyContinue |
+            Where-Object { $_.Message -match "obs64|obs-multi-rtmp" } |
+            Select-Object TimeCreated, Id, LevelDisplayName, Message | Format-List
+
+          $logs = @()
+          $logs += Get-ChildItem "obs\config\obs-studio\logs\*.txt" -ErrorAction SilentlyContinue
+          $logs += Get-ChildItem "$env:APPDATA\obs-studio\logs\*.txt" -ErrorAction SilentlyContinue
+          $logs = $logs | Sort-Object LastWriteTime -Descending
+          if (-not $logs) {
+            Get-ChildItem obs -Recurse -Filter "*.txt" -ErrorAction SilentlyContinue | Select-Object FullName, LastWriteTime
+            throw "OBS did not create a log"
+          }
           $log = $logs[0].FullName
           Get-Content $log | Select-String -Pattern "obs-multi-rtmp|error|failed" | ForEach-Object { $_.Line }
 
